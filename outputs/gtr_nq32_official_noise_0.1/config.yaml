@@ -1,0 +1,153 @@
+seed: 42
+device: auto
+output_dir: outputs
+data:
+  source: nq
+  scale: full-paper
+  dir: data/nq32
+  max_seq_length: 32
+  n_train: 0
+  n_val: 200
+  n_test: 500
+embeddings:
+  dir: data/nq32/embeddings_gtr
+  dtype: float32
+embedder:
+  type: gtr
+  model_name: sentence-transformers/gtr-t5-base
+  max_length: 32
+  batch_size: 256
+model:
+  backbone: google-t5/t5-base
+  num_repeat_tokens: 16
+  corrector:
+    separators: true
+    layernorm: true
+    mlp_dropout: 0.0
+training:
+  hypothesis_batch_size: 512
+  base:
+    lr: 0.0002
+    batch_size: 128
+    epochs: 100
+    warmup_steps: 10000
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+  corrector:
+    lr: 0.0002
+    batch_size: 128
+    epochs: 100
+    warmup_steps: 10000
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+checkpoints:
+  source: official
+  base_dir: outputs/checkpoints/gtr_nq32_full/base/best
+  corrector_dir: outputs/checkpoints/gtr_nq32_full/corrector/best
+  hypotheses_dir: outputs/checkpoints/gtr_nq32_full/hypotheses
+  official_base: jxm/gtr__nq__32
+  official_corrector: jxm/gtr__nq__32__correct
+inference:
+  max_length: 32
+  gen_batch_size: 64
+  keep_previous: true
+evaluation:
+  run_name: gtr_nq32_official
+  split: test
+  n_examples: 30
+  torch_threads: 1
+  batch_size: 1
+  baseline_methods:
+  - name: Base [0 steps]
+    type: baseline
+    num_steps: 0
+    width: 1
+  - name: Vec2Text greedy
+    type: baseline
+    num_steps: 50
+    width: 1
+    report_steps:
+    - 1
+    - 20
+    - 50
+    report_names:
+      1: Vec2Text [1 step]
+      20: Vec2Text [20 steps]
+      50: Vec2Text [50 steps]
+  - name: Vec2Text sbeam 8
+    type: baseline
+    num_steps: 20
+    width: 8
+    report_steps:
+    - 1
+    - 5
+    - 10
+    - 20
+    report_names:
+      1: Vec2Text [1 step + sbeam 8]
+      5: Vec2Text [5 steps + sbeam 8]
+      10: Vec2Text [10 steps + sbeam 8]
+      20: Vec2Text [20 steps + sbeam 8]
+aqic:
+  enable_stopping: true
+  enable_allocation: true
+  max_steps: 20
+  query_budget: 1225
+  exact_tol: 1.0e-05
+  sim_threshold: null
+  min_improvement: 0.0001
+  patience: 3
+  fixed_width: 8
+  width_low: 2
+  width_mid: 4
+  width_high: 8
+  initial_width: 4
+  fast_improvement: 0.005
+  use_diversity: false
+  min_diversity: 0.25
+ablation:
+  budgets:
+  - 150
+  - 400
+  thresholds: []
+  patience:
+  - 1
+  - 5
+calibration:
+  max_bleu_drop: 1.0
+  max_exact_drop: 0.0
+  sim_thresholds:
+  - null
+  - 0.99
+  - 0.995
+  - 0.999
+  - 0.9999
+  min_improvements:
+  - 1.0e-05
+  - 0.0001
+  - 0.001
+  - 0.01
+  patience:
+  - 1
+  - 2
+  - 3
+  - 5
+noise_experiment:
+  levels:
+  - 0.0
+  - 0.001
+  - 0.01
+  - 0.1
+  - 1.0
+  steps: 10
+  width: 1
+  on_queries: true
+  seed: 0
+noise:
+  level: 0.1
+  on_queries: true
+  seed: 0

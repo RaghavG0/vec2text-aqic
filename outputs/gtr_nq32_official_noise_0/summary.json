@@ -1,0 +1,29 @@
+{
+  "rows": [
+    {
+      "method": "Vec2Text [10 steps]",
+      "split": "test",
+      "bleu": 81.59929409280272,
+      "bleu_sem": 4.908228971296305,
+      "token_f1": 94.26346393078339,
+      "token_f1_sem": 2.049908559778115,
+      "exact": 56.666666666666664,
+      "exact_sem": 9.201865544655373,
+      "cos": 0.9870122810204823,
+      "cos_sem": 0.004498850685369291,
+      "cos_to_target": 0.9870122810204823,
+      "cos_to_target_sem": 0.004498850685369291,
+      "queries": 11,
+      "queries_sem": 0.0,
+      "steps": 10,
+      "steps_sem": 0.0,
+      "latency_s": 19.70951019676642,
+      "latency_s_sem": 0.20107350956993525,
+      "n": 30,
+      "wall_time_s": 591.3068006149997,
+      "peak_memory_mb": 4473.2109375,
+      "derived_from_prefix": false,
+      "token_f1_tokenizer": "nltk.word_tokenize"
+    }
+  ]
+}

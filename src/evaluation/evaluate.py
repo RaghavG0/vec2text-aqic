@@ -100,9 +100,33 @@ def _summarize(states: List[ExampleState], refs: List[str], clean: torch.Tensor,
     return {"summary": agg, "preds": preds, "rows": rows}
 
 
-def run_method(engine: CorrectionEngine, method: dict, targets: torch.Tensor, batch_size: int):
+def _state_from_record(rec: dict, target: torch.Tensor) -> ExampleState:
+    st = ExampleState(index=rec["index"], target=target)
+    st.history, st.stop_reason, st.stopped = rec["history"], rec["stop_reason"], True
+    st.steps, st.queries = rec["history"][-1]["step"], rec["history"][-1]["queries"]
+    st.elapsed = rec["history"][-1]["elapsed"]
+    return st
+
+
+def run_method(engine: CorrectionEngine, method: dict, targets: torch.Tensor, batch_size: int,
+               partial_path: Optional[str] = None):
+    """Run a method over all targets. Finished examples are appended to ``partial_path``
+    after every batch, so an interrupted run resumes where it stopped (decoding is
+    deterministic, so resumed results equal an uninterrupted run; latency is per example)."""
     states: List[ExampleState] = []
+    done: Dict[int, dict] = {}
+    if partial_path and os.path.exists(partial_path):
+        with open(partial_path) as f:
+            for line in f:
+                rec = json.loads(line)
+                done[rec["index"]] = rec
+        if done:
+            log.info(f"  resuming {method['name']}: {len(done)} examples already done")
     for i in range(0, targets.shape[0], batch_size):
+        idx = list(range(i, min(i + batch_size, targets.shape[0])))
+        if all(j in done for j in idx):
+            states += [_state_from_record(done[j], targets[j]) for j in idx]
+            continue
         tb = targets[i : i + batch_size]
         if method["type"] == "baseline":
             states += run_baseline(engine, tb, int(method["num_steps"]), int(method.get("width", 1)),
@@ -112,6 +136,12 @@ def run_method(engine: CorrectionEngine, method: dict, targets: torch.Tensor, ba
                                initial_text=method.get("initial_text"))
         else:
             raise ValueError(method["type"])
+        if partial_path:
+            os.makedirs(os.path.dirname(partial_path), exist_ok=True)
+            with open(partial_path, "a") as f:
+                for st in states[-len(idx):]:
+                    f.write(json.dumps({"index": st.index, "stop_reason": st.stop_reason,
+                                        "history": st.history}) + "\n")
         log.info(f"  {method['name']}: {len(states)}/{targets.shape[0]} examples")
     return states
 
@@ -150,7 +180,8 @@ def evaluate_methods(cfg: dict, methods: List[dict], run_name: str, split: Optio
         if device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(device)
         t0 = time.perf_counter()
-        states = run_method(engine, method, targets, bs)
+        partial = os.path.join(out_dir, "partial", f"{slug(method['name'])}_n{len(refs)}.jsonl")
+        states = run_method(engine, method, targets, bs, partial_path=partial)
         wall = time.perf_counter() - t0
         report = method.get("report_steps") or [None]
         for k in report:
@@ -167,7 +198,12 @@ def evaluate_methods(cfg: dict, methods: List[dict], run_name: str, split: Optio
                 for st in states:
                     reasons[st.stop_reason] = reasons.get(st.stop_reason, 0) + 1
                 row["stop_reasons"] = reasons
+            # re-read before writing so parallel runs into the same directory do not clobber rows
+            if os.path.exists(summary_path):
+                summary = json.load(open(summary_path))
             summary["rows"] = [r for r in summary["rows"] if r["method"] != label] + [row]
+            with open(summary_path, "w") as f:
+                json.dump(summary, f, indent=2)
             with open(os.path.join(out_dir, slug(label) + ".jsonl"), "w") as f:
                 for st, p, r, ref in zip(states, res["preds"], res["rows"], refs):
                     f.write(json.dumps({"index": st.index, "reference": ref, "prediction": p, **r,
