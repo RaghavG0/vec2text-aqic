@@ -1,0 +1,58 @@
+# Paper setup: GTR-base embeddings of Natural Questions Wikipedia passages,
+# truncated to 32 tokens (paper Sec. 4). This file is the FULL-SCALE
+# specification; values marked [UNSPECIFIED] are not given in the paper and are
+# our choices (see docs/reproduction_deviations.md).
+seed: 42
+device: auto
+output_dir: outputs
+data:
+  source: nq                      # jxm/nq_corpus_dpr (official Vec2Text corpus)
+  scale: full-paper
+  dir: data/nq32
+  max_seq_length: 32              # tokens incl. </s> (official max_seq_length=32)
+  n_train: 5332023                # paper: "5M passages"; corpus train split size
+  n_val: 500                      # [UNSPECIFIED] slice of 'dev' disjoint from test
+  n_test: 500                     # official code evaluates on 500 'dev' passages
+embeddings:
+  dir: data/nq32/embeddings_gtr
+  dtype: float32
+embedder:
+  type: gtr                       # T5 encoder of sentence-transformers/gtr-t5-base + mean pool
+  model_name: sentence-transformers/gtr-t5-base
+  max_length: 32
+  batch_size: 256
+model:
+  backbone: google-t5/t5-base     # paper: T5-base initialisation
+  num_repeat_tokens: 16           # paper: s = 16
+  corrector: {separators: true, layernorm: true, mlp_dropout: 0.0}  # official code
+training:
+  hypothesis_batch_size: 512
+  base:
+    lr: 2.0e-4                    # paper
+    batch_size: 128               # paper
+    epochs: 100                   # paper
+    warmup_steps: 10000           # [UNSPECIFIED] paper says "warmup and linear decay"
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+  corrector:
+    lr: 2.0e-4
+    batch_size: 128
+    epochs: 100
+    warmup_steps: 10000           # [UNSPECIFIED]
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+checkpoints:
+  source: local
+  base_dir: outputs/checkpoints/gtr_nq32_full/base/best
+  corrector_dir: outputs/checkpoints/gtr_nq32_full/corrector/best
+  hypotheses_dir: outputs/checkpoints/gtr_nq32_full/hypotheses
+  official_base: jxm/gtr__nq__32
+  official_corrector: jxm/gtr__nq__32__correct
+inference:
+  max_length: 32
+  gen_batch_size: 64
+  keep_previous: true             # paper text; false reproduces the official code

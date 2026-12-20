@@ -1,0 +1,21 @@
+# Paper setup: OpenAI text-embedding-ada-002 on MSMARCO, max 128 tokens.
+# NOT RUN here (needs OPENAI_API_KEY). Released checkpoints exist:
+#   jxm/vec2text__openai_ada002__msmarco__msl128__hypothesizer
+#   jxm/vec2text__openai_ada002__msmarco__msl128__corrector
+# so with a key you can evaluate with --set checkpoints.source=official.
+extends: openai_msmarco32.yaml
+data:
+  dir: data/msmarco128
+  max_seq_length: 128
+embeddings:
+  dir: data/msmarco128/embeddings_ada002
+embedder:
+  max_length: 128
+inference:
+  max_length: 128
+checkpoints:
+  base_dir: outputs/checkpoints/openai_msmarco128/base/best
+  corrector_dir: outputs/checkpoints/openai_msmarco128/corrector/best
+  hypotheses_dir: outputs/checkpoints/openai_msmarco128/hypotheses
+  official_base: jxm/vec2text__openai_ada002__msmarco__msl128__hypothesizer
+  official_corrector: jxm/vec2text__openai_ada002__msmarco__msl128__corrector

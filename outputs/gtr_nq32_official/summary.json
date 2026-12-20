@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "method": "Base [0 steps]",
+      "split": "test",
+      "bleu": 25.783570255957677,
+      "bleu_sem": 2.912107841693146,
+      "token_f1": 65.2877124930989,
+      "token_f1_sem": 2.101813336514136,
+      "exact": 0.0,
+      "exact_sem": 0.0,
+      "cos": 0.9025002161661784,
+      "cos_sem": 0.010300429456519489,
+      "cos_to_target": 0.9025002141793569,
+      "cos_to_target_sem": 0.010300426132799334,
+      "queries": 1,
+      "queries_sem": 0.0,
+      "steps": 0,
+      "steps_sem": 0.0,
+      "latency_s": 1.0836483127333318,
+      "latency_s_sem": 0.022403596317776504,
+      "n": 30,
+      "wall_time_s": 32.51575196199997,
+      "peak_memory_mb": 4470.921875,
+      "derived_from_prefix": false
+    }
+  ]
+}

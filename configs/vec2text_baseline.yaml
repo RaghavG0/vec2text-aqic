@@ -1,0 +1,35 @@
+# Original Vec2Text evaluation on GTR-base / NQ (32 tokens) using the authors'
+# RELEASED checkpoints (jxm/gtr__nq__32, jxm/gtr__nq__32__correct) loaded into
+# this repository's model code. No training data is downloaded (n_train: 0).
+# To evaluate models you trained yourself use configs/reduced/*.yaml or
+#   --set checkpoints.source=local
+extends: gtr_nq32.yaml
+data:
+  n_train: 0
+  n_val: 200
+  n_test: 500
+checkpoints:
+  source: official
+evaluation:
+  run_name: gtr_nq32_official
+  split: test
+  n_examples: 30                  # CPU pilot; configs/colab_gpu.yaml uses all 500
+  torch_threads: 2
+  batch_size: 1                   # one example at a time -> exact per-example latency
+  baseline_methods:
+    - {name: "Base [0 steps]", type: baseline, num_steps: 0, width: 1}
+    - name: "Vec2Text greedy"
+      type: baseline
+      num_steps: 50
+      width: 1
+      report_steps: [1, 20, 50]
+      report_names: {1: "Vec2Text [1 step]", 20: "Vec2Text [20 steps]", 50: "Vec2Text [50 steps]"}
+    # 50 steps + sbeam 8 costs ~330 s/example on 4 CPU cores, so the CPU pilot
+    # stops sequence beam search at 20 steps; configs/colab_gpu.yaml runs 50.
+    - name: "Vec2Text sbeam 8"
+      type: baseline
+      num_steps: 20
+      width: 8
+      report_steps: [1, 5, 10, 20]
+      report_names: {1: "Vec2Text [1 step + sbeam 8]", 5: "Vec2Text [5 steps + sbeam 8]",
+                     10: "Vec2Text [10 steps + sbeam 8]", 20: "Vec2Text [20 steps + sbeam 8]"}

@@ -1,0 +1,34 @@
+# Vec2Text + AQIC. Same checkpoints, encoder, examples and generation settings
+# as configs/vec2text_baseline.yaml; only the inference schedule differs.
+# Stopping parameters marked [VAL] are set by scripts/calibrate_aqic.py on the
+# validation split (never on test); see docs/aqic_design.md.
+extends: vec2text_baseline.yaml
+evaluation:
+  run_name: gtr_nq32_official
+aqic:
+  enable_stopping: true
+  enable_allocation: true
+  max_steps: 20                   # CPU pilot (colab_gpu.yaml: 50)
+  query_budget: 1225              # = cost of fixed 20 steps + sbeam 8 (1 + 8 + 19*64)
+  exact_tol: 1.0e-5               # cos >= 1 - 1e-5 treated as an embedding match
+  sim_threshold: null             # [VAL]
+  min_improvement: 1.0e-4         # [VAL]
+  patience: 3                     # [VAL]
+  fixed_width: 8                  # width when allocation is disabled (= paper sbeam 8)
+  width_low: 2
+  width_mid: 4
+  width_high: 8
+  initial_width: 4
+  fast_improvement: 5.0e-3
+  use_diversity: false
+  min_diversity: 0.25
+ablation:
+  budgets: [150, 400]
+  thresholds: []
+  patience: [1, 5]
+calibration:                      # used by scripts/calibrate_aqic.py on the val split
+  max_bleu_drop: 1.0              # allowed BLEU loss vs the full fixed-step run (val)
+  max_exact_drop: 0.0             # allowed exact-match loss (percentage points, val)
+  sim_thresholds: [null, 0.99, 0.995, 0.999, 0.9999]
+  min_improvements: [1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2]
+  patience: [1, 2, 3, 5]

@@ -1,0 +1,30 @@
+# Full official-checkpoint evaluation (paper-sized test set and 50 steps) for a GPU.
+# ~0.3-0.5 s per sbeam-8 step on an A100 / L4 class GPU [ESTIMATE, not measured here].
+extends: vec2text_aqic.yaml
+device: cuda
+evaluation:
+  run_name: gtr_nq32_official_gpu
+  n_examples: 500
+  batch_size: 1
+  torch_threads: null
+  baseline_methods:
+    - {name: "Base [0 steps]", type: baseline, num_steps: 0, width: 1}
+    - name: "Vec2Text greedy"
+      type: baseline
+      num_steps: 50
+      width: 1
+      report_steps: [1, 20, 50]
+      report_names: {1: "Vec2Text [1 step]", 20: "Vec2Text [20 steps]", 50: "Vec2Text [50 steps]"}
+    - name: "Vec2Text sbeam 8"
+      type: baseline
+      num_steps: 50
+      width: 8
+      report_steps: [1, 5, 10, 20, 50]
+      report_names: {1: "Vec2Text [1 step + sbeam 8]", 5: "Vec2Text [5 steps + sbeam 8]",
+                     10: "Vec2Text [10 steps + sbeam 8]", 20: "Vec2Text [20 steps + sbeam 8]",
+                     50: "Vec2Text [50 steps + sbeam 8]"}
+aqic:
+  max_steps: 50
+  query_budget: 3145              # 1 + 8 + 49*64
+ablation:
+  budgets: [200, 500, 1000, 2000]

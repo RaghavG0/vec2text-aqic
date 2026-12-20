@@ -1,0 +1,17 @@
+# Core (tested with torch 2.16, transformers 5.27, Python 3.13 on CPU)
+torch>=2.1
+transformers>=4.40
+tokenizers>=0.15
+sentencepiece>=0.1.99
+huggingface_hub>=0.20
+datasets>=2.18
+safetensors>=0.4
+sacrebleu>=2.3
+nltk>=3.8
+numpy>=1.24
+pyyaml>=6.0
+matplotlib>=3.7
+pytest>=7.0
+# Optional: OpenAI ada-002 configurations only
+# openai>=1.0
+# tiktoken>=0.5

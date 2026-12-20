@@ -1,0 +1,24 @@
+# REDUCED-SCALE reproduction you can train yourself on one GPU (Colab T4/L4/A100).
+# Same method and architecture as the paper (T5-base, GTR-base, s = 16, 32 tokens)
+# but ~4% of the training data and far fewer epochs, so absolute numbers are
+# expected to be well below the paper's and are NOT comparable to Table 1.
+extends: ../vec2text_aqic.yaml
+data:
+  scale: reduced
+  n_train: 200000                 # vs 5.3M in the paper
+  n_val: 500
+  n_test: 500
+checkpoints:
+  source: local
+  base_dir: outputs/checkpoints/gtr_nq32_reduced/base/best
+  corrector_dir: outputs/checkpoints/gtr_nq32_reduced/corrector/best
+  hypotheses_dir: outputs/checkpoints/gtr_nq32_reduced/hypotheses
+training:
+  base: {lr: 2.0e-3, batch_size: 128, epochs: 10, warmup_steps: 1000, scheduler: linear,
+         precision: bf16, eval_every: 2000, save_every: 1000}
+  corrector: {lr: 2.0e-3, batch_size: 128, epochs: 10, warmup_steps: 1000, scheduler: linear,
+              precision: bf16, eval_every: 2000, save_every: 1000}
+evaluation:
+  run_name: gtr_nq32_reduced
+  n_examples: 200
+  torch_threads: null

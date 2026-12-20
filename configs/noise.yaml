@@ -1,0 +1,11 @@
+# Noise-defence experiment (paper Sec. 6 / Table 7): GTR-base, 10 correction steps.
+extends: vec2text_aqic.yaml
+evaluation:
+  run_name: gtr_nq32_official
+  n_examples: 30
+noise_experiment:
+  levels: [0.0, 0.001, 0.01, 0.1, 1.0]   # paper's lambda values
+  steps: 10                              # paper: "10 steps of correction"
+  width: 1                               # [UNSPECIFIED] paper does not mention sbeam here
+  on_queries: true                       # [AMBIGUOUS] see docs/reproduction_deviations.md
+  seed: 0

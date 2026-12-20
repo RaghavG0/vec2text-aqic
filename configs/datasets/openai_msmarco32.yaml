@@ -1,0 +1,27 @@
+# Paper setup: OpenAI text-embedding-ada-002 on MSMARCO, max 32 tokens.
+# NOT RUN in this repository: it needs OPENAI_API_KEY (read from the environment
+# only) and ada-002 availability. The authors released checkpoints only for the
+# 128-token OpenAI model, so this config requires training (scripts/train_*.py).
+# Inputs are truncated to 32 tokens of the T5 tokenizer for the reconstruction
+# target and to 32 cl100k tokens before the API call. [ASSUMPTION] the paper does
+# not say which tokenizer defines "32 tokens" for ada-002.
+extends: ../gtr_nq32.yaml
+data:
+  source: msmarco                 # Tevatron/msmarco-passage-corpus, deterministic hash split
+  dir: data/msmarco32
+  max_seq_length: 32
+  n_train: 1000000                # official alias uses --use_less_data 1000000 for OpenAI
+  n_val: 500
+  n_test: 500
+embeddings:
+  dir: data/msmarco32/embeddings_ada002
+embedder:
+  type: openai
+  model_name: text-embedding-ada-002
+  max_length: 32
+  batch_size: 512
+checkpoints:
+  source: local
+  base_dir: outputs/checkpoints/openai_msmarco32/base/best
+  corrector_dir: outputs/checkpoints/openai_msmarco32/corrector/best
+  hypotheses_dir: outputs/checkpoints/openai_msmarco32/hypotheses

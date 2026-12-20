@@ -1,0 +1,70 @@
+# SMOKE TEST ONLY. Synthetic sentences, tiny random T5 models, tiny random frozen
+# encoder. Verifies the pipeline executes on CPU in ~2 minutes. Numbers produced
+# with this config are NOT research results and must never be reported as such.
+seed: 0
+device: cpu
+output_dir: outputs/smoke
+data:
+  source: synthetic
+  scale: smoke-test
+  dir: data/smoke
+  max_seq_length: 24
+  n_train: 600
+  n_val: 50
+  n_test: 20
+embeddings:
+  dir: data/smoke/embeddings
+embedder:
+  type: toy
+  dim: 48
+  seed: 1234
+model:
+  backbone: toy
+  toy_d_model: 64
+  num_repeat_tokens: 4
+  corrector: {separators: true, layernorm: true, mlp_dropout: 0.0}
+training:
+  hypothesis_batch_size: 128
+  base: {lr: 3.0e-3, batch_size: 32, epochs: 4, warmup_steps: 10, scheduler: linear, log_every: 25}
+  corrector: {lr: 3.0e-3, batch_size: 32, epochs: 4, warmup_steps: 10, scheduler: linear, log_every: 25}
+checkpoints:
+  source: local
+  base_dir: outputs/smoke/checkpoints/base/best
+  corrector_dir: outputs/smoke/checkpoints/corrector/best
+  hypotheses_dir: outputs/smoke/checkpoints/hypotheses
+inference:
+  max_length: 24
+  gen_batch_size: 64
+  keep_previous: true
+evaluation:
+  run_name: smoke
+  split: test
+  n_examples: 20
+  batch_size: 4
+  baseline_methods:
+    - {name: "Base [0 steps]", type: baseline, num_steps: 0, width: 1}
+    - name: "Vec2Text greedy"
+      type: baseline
+      num_steps: 5
+      width: 1
+      report_steps: [1, 5]
+      report_names: {1: "Vec2Text [1 step]", 5: "Vec2Text [5 steps]"}
+    - {name: "Vec2Text [5 steps + sbeam 4]", type: baseline, num_steps: 5, width: 4}
+aqic:
+  enable_stopping: true
+  enable_allocation: true
+  max_steps: 5
+  query_budget: 80
+  exact_tol: 1.0e-5
+  sim_threshold: null
+  min_improvement: 1.0e-3
+  patience: 2
+  fixed_width: 4
+  width_low: 1
+  width_mid: 2
+  width_high: 4
+  initial_width: 2
+  fast_improvement: 1.0e-2
+ablation:
+  budgets: [20, 40]
+  thresholds: [0.99]

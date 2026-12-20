@@ -1,0 +1,24 @@
+# Small out-of-domain check (paper Table 2 uses 15 BEIR corpora; we use Quora only).
+# Uses the released GTR NQ-32 checkpoints; passages truncated to 32 tokens like the
+# model's training data (the paper's Table 2 instead evaluates longer inputs with
+# a longer-context model, so numbers are NOT comparable to Table 2).
+extends: vec2text_baseline.yaml
+data:
+  source: beir:quora
+  dir: data/beir_quora32
+  n_train: 0
+  n_val: 0
+  n_test: 200
+embeddings:
+  dir: data/beir_quora32/embeddings_gtr
+evaluation:
+  run_name: beir_quora32_official
+  n_examples: 30
+  baseline_methods:
+    - {name: "Base [0 steps]", type: baseline, num_steps: 0, width: 1}
+    - name: "Vec2Text greedy"
+      type: baseline
+      num_steps: 20
+      width: 1
+      report_steps: [1, 20]
+      report_names: {1: "Vec2Text [1 step]", 20: "Vec2Text [20 steps]"}
