@@ -67,7 +67,12 @@ def main():
         rows.append({"sim_threshold": thr, "min_improvement": mi, "patience": pat, **s})
     ok = [r for r in rows if r["bleu"] >= full["bleu"] - float(ccfg.get("max_bleu_drop", 1.0))
           and r["exact"] >= full["exact"] - float(ccfg.get("max_exact_drop", 0.0))]
-    best = min(ok, key=lambda r: (r["queries"], -r["bleu"])) if ok else None
+    # Fewest queries; ties (common when the exact-match stop dominates) are broken
+    # towards the MOST CONSERVATIVE setting: no threshold, larger patience, smaller
+    # min_improvement - val gives no evidence for stopping earlier in those cases.
+    best = min(ok, key=lambda r: (round(r["queries"], 6), -round(r["bleu"], 6),
+                                  r["sim_threshold"] is not None, -r["patience"],
+                                  r["min_improvement"])) if ok else None
     out = {"val_run": a.val_run, "method": method, "n_val": len(ex), "full_run": full,
            "constraints": {"max_bleu_drop": ccfg.get("max_bleu_drop", 1.0),
                            "max_exact_drop": ccfg.get("max_exact_drop", 0.0)},

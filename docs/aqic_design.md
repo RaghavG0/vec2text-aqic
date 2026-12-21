@@ -65,6 +65,10 @@ It picks the setting with the fewest queries subject to:
 * BLEU ≥ full − `max_bleu_drop` (default 1.0);
 * exact ≥ full − `max_exact_drop` (default 0.0).
 
+Ties are broken towards the most conservative setting: no similarity threshold, then larger patience, then smaller `min_improvement`.
+
+**Disclosure.** The first version of the script broke ties towards the *smallest* patience. On the 20-passage CPU val set every sbeam trajectory reaches an exact match by step 5, so the exact-match stop fires before patience matters and every patience value tied at 117.8 queries; the first version therefore picked patience 1. Val cannot tell these settings apart, so I changed the tie-break to the conservative one (patience 5). This change was made after looking at val results and **before any AQIC run on test**. The test patience sweep (`D: full AQIC, patience 1/3`) is reported as a sensitivity analysis, not used to choose the setting.
+
 The allocation thresholds (`fast_improvement`, widths) cannot be replayed, because they change the trajectory. They were set before seeing any test result, from the scale of step improvements on val, which the calibration script reports.
 
 ## Ablation design

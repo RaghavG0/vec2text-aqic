@@ -21,6 +21,14 @@ def load_summary(d):
     return {r["method"]: r for r in json.load(open(p))["rows"]} if os.path.exists(p) else {}
 
 
+
+def ccfg_grid(cfg):
+    """(sim_threshold, patience) pairs for the replayed sensitivity table."""
+    c = cfg.get("calibration", {})
+    thrs = c.get("sim_thresholds", [None])
+    pats = c.get("patience", [cfg["aqic"]["patience"]])
+    return [(t, p) for t in thrs for p in pats]
+
 def main():
     p = base_arg_parser(__doc__)
     p.add_argument("--run", default=None)
@@ -59,7 +67,9 @@ def main():
         lines += ["## Other baseline rows", "", markdown_table(extra), ""]
     if A:
         abl = [dict(S[sbeam_final], method=f"A: fixed {T} steps + sbeam {W}")] if sbeam_final in S else []
-        abl += [r for n, r in A.items() if not n.startswith("A:")]
+        # A, B, C, D first, then the D sweeps (budget, threshold, patience) in run order
+        abl += sorted((r for n, r in A.items() if not n.startswith("A:")),
+                      key=lambda r: (r["method"].split(":")[0], "," in r["method"]))
         lines += ["## AQIC ablations", "", markdown_table(abl), "",
                   "Stop reasons: " + "; ".join(f"{r['method']}: {r.get('stop_reasons')}"
                                                for r in abl if r.get("stop_reasons")), ""]
@@ -84,6 +94,36 @@ def main():
         bud = [(q, score([truncate_at_budget(e, q) for e in se], refs)) for q in qs]
         budget_series.append({"label": f"fixed-budget sbeam {W}", "x": [q for q, _ in bud],
                               "y": [s["exact"] for _, s in bud]})
+        if "B: adaptive stopping only" in A:
+            from src.evaluation.results import replay_stopping
+            from src.inference.query_controller import AQICConfig
+
+            bc = AQICConfig.from_dict(dict(aq, enable_allocation=False, query_budget=None))
+            rp = score([replay_stopping(e, bc) for e in se], refs)
+            live = A["B: adaptive stopping only"]
+            lines += ["## Consistency check: stopping-only replay vs live run", "",
+                      "Replaying the controller on the recorded fixed-width trajectories must match the "
+                      "live B run (deterministic decoding).", "",
+                      "| | BLEU | Exact | Queries |", "|---|---:|---:|---:|",
+                      f"| B live | {live['bleu']:.2f} | {live['exact']:.2f} | {live['queries']:.2f} |",
+                      f"| B replayed on A | {rp['bleu']:.2f} | {rp['exact']:.2f} | {rp['queries']:.2f} |", ""]
+            # Threshold / patience sensitivity of stopping-only AQIC, replayed on the same
+            # trajectories (exact, as the check above shows; no extra model calls). This is a
+            # sensitivity analysis on test; the setting used everywhere was chosen on val.
+            grid = ccfg_grid(cfg)
+            lines += ["## Stopping-only sensitivity (replayed on the test trajectories)", "",
+                      "Not used to choose any setting (that was done on val). Rows marked * are "
+                      "the calibrated setting.", "",
+                      "| sim_threshold | patience | BLEU | Exact | Queries | Steps |",
+                      "|---|---:|---:|---:|---:|---:|"]
+            for thr, pat in grid:
+                rc = AQICConfig.from_dict(dict(aq, enable_allocation=False, query_budget=None,
+                                               sim_threshold=thr, patience=pat))
+                r = score([replay_stopping(e, rc) for e in se], refs)
+                mark = "*" if (thr == aq["sim_threshold"] and pat == aq["patience"]) else ""
+                lines.append(f"| {thr if thr is not None else 'none'}{mark} | {pat} | {r['bleu']:.1f} | "
+                             f"{r['exact']:.1f} | {r['queries']:.1f} | {r['steps']:.1f} |")
+            lines.append("")
         lines += ["## Fixed-budget baseline (sbeam trajectory truncated at a query budget)", "",
                   "| Budget | Mean queries | BLEU | Exact |", "|---:|---:|---:|---:|"]
         lines += [f"| {q} | {s['queries']:.1f} | {s['bleu']:.1f} | {s['exact']:.1f} |" for q, s in bud]

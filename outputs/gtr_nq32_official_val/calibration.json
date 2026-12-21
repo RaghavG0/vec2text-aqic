@@ -1,0 +1,45 @@
+{
+  "val_run": "gtr_nq32_official_val",
+  "method": "vec2text_20_steps_sbeam_8",
+  "n_val": 20,
+  "full_run": {
+    "bleu": 100.00000000000004,
+    "bleu_sem": 0.0,
+    "token_f1": 100.0,
+    "token_f1_sem": 0.0,
+    "exact": 100.0,
+    "exact_sem": 0.0,
+    "queries": 1225,
+    "steps": 20,
+    "latency_s": 176.14553996020015
+  },
+  "constraints": {
+    "max_bleu_drop": 1.0,
+    "max_exact_drop": 0.0
+  },
+  "exact_tolerance_check": {
+    "exact_tol": 1e-05,
+    "n_exact_states": 366,
+    "min_cos_of_exact_text": 0.9999998807907104,
+    "n_states_within_tol_but_not_exact": 0
+  },
+  "improvement_stats": {
+    "n_steps": 400,
+    "frac_positive": 0.135,
+    "median_positive": 0.016684144735336304
+  },
+  "chosen": {
+    "sim_threshold": null,
+    "min_improvement": 1e-05,
+    "patience": 5,
+    "bleu": 100.00000000000004,
+    "bleu_sem": 0.0,
+    "token_f1": 100.0,
+    "token_f1_sem": 0.0,
+    "exact": 100.0,
+    "exact_sem": 0.0,
+    "queries": 117.8,
+    "steps": 2.7,
+    "latency_s": 19.7099116496501
+  }
+}

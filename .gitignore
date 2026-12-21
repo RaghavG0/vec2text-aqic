@@ -11,3 +11,4 @@ logs/
 *.pt
 *.npy
 .env
+outputs/*/partial/

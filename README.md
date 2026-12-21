@@ -112,7 +112,32 @@ python scripts/evaluate_baseline.py  --config configs/reduced/gtr_nq32_reduced.y
 
 See [docs/experiments.md](docs/experiments.md). All numbers there are read from `outputs/*/summary.json` produced by the commands above.
 
-RESULTS_PLACEHOLDER
+CPU pilot: released checkpoints, **30 NQ test passages** (32 tokens), ± = standard error. Queries = texts sent to the frozen encoder per passage.
+
+| Method | BLEU | Token F1 | Exact | Cos | Queries | Latency (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Base [0 steps] | 25.8 ± 2.9 | 64.6 | 0.0 | 0.903 | 1 | 1.1 |
+| Vec2Text [1 step] | 42.7 ± 4.3 | 78.4 | 0.0 | 0.940 | 2 | 2.2 |
+| Vec2Text [20 steps] | 83.0 ± 4.5 | 95.1 | 56.7 ± 9.2 | 0.989 | 21 | 24.6 |
+| Vec2Text [50 steps] | 83.7 ± 4.4 | 96.0 | 56.7 ± 9.2 | 0.990 | 51 | 60.3 |
+| Vec2Text [20 steps + sbeam 8] (A) | 96.0 ± 2.8 | 98.7 | 93.3 ± 4.6 | 0.998 | 1225 | 175.9 |
+| AQIC stopping only (B) | 96.0 ± 2.8 | 98.7 | 93.3 ± 4.6 | 0.998 | 166.9 | 26.2 |
+| AQIC allocation only (C) | 96.5 ± 2.7 | 99.9 | 93.3 ± 4.6 | 0.9995 | 920.7 | 136.7 |
+| **Vec2Text + AQIC (D)** | **96.5 ± 2.7** | **99.9** | **93.3 ± 4.6** | **0.9995** | **74.2** | **18.7** |
+
+Paper (Table 1, 500 passages, its own models): Base 31.9, 1 step 50.7, 20 steps 83.9 (40.2% exact), 50 steps 85.4 (40.6%), 50 steps + sbeam 8 97.3 (92.0%).
+
+What this shows:
+
+* **Reproduction.** The paper's pattern holds: iterative correction lifts BLEU from 26 to 84, and sequence beam search turns near-misses into exact recoveries (57% → 93%). Levels are close to the paper's, but n = 30 is a pilot, not a tight replication.
+* **AQIC.** Full AQIC matched the fixed 20-step sbeam schedule's exact match with **16.5× fewer queries** (74 vs 1,225) and about 9× lower latency. A fixed schedule given the same ~73 queries reaches only 40% exact. Most of the saving comes from stopping on an exact embedding match; adaptive widths cut the rest. AQIC did **not** improve quality: it lost one passage that A recovered and recovered one that A missed.
+* **Calibration on val only.** No similarity threshold, patience 5. A test-side replay shows that cosine thresholds of 0.99–0.999 would have cost 7–50 exact-match points, and patience 1 or 3 loses 1–3 hard passages.
+* **Noise defence.** Adding λ = 0.01 Gaussian noise drops BLEU from 81.6 to 10.4 (paper: 80.4 → 10.3).
+* **Out of domain (Quora, 32 tokens, greedy only).** 20 steps reach 31.2 BLEU, far below NQ; not comparable with the paper's Table 2.
+
+![quality vs budget](outputs/gtr_nq32_official/figures/quality_vs_budget.png)
+
+More figures: [similarity vs iterations](outputs/gtr_nq32_official/figures/similarity_vs_iterations.png), [exact match vs iterations](outputs/gtr_nq32_official/figures/exact_vs_iterations.png), [latency vs quality](outputs/gtr_nq32_official/figures/latency_vs_quality.png). Full tables: [outputs/gtr_nq32_official/report.md](outputs/gtr_nq32_official/report.md).
 
 ## Limitations
 

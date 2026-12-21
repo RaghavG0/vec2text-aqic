@@ -11,21 +11,21 @@ aqic:
   max_steps: 20                   # CPU pilot (colab_gpu.yaml: 50)
   query_budget: 1225              # = cost of fixed 20 steps + sbeam 8 (1 + 8 + 19*64)
   exact_tol: 1.0e-5               # cos >= 1 - 1e-5 treated as an embedding match
-  sim_threshold: null             # [VAL]
-  min_improvement: 1.0e-4         # [VAL]
-  patience: 3                     # [VAL]
+  sim_threshold: null             # [VAL] calibrate_aqic.py chose: none
+  min_improvement: 1.0e-5         # [VAL] chosen on gtr_nq32_official_val (20 passages)
+  patience: 5                     # [VAL] chosen (conservative tie-break, see calibration.json)
   fixed_width: 8                  # width when allocation is disabled (= paper sbeam 8)
   width_low: 2
   width_mid: 4
   width_high: 8
   initial_width: 4
-  fast_improvement: 5.0e-3
+  fast_improvement: 5.0e-3        # set a priori; val median positive step gain = 0.0167
   use_diversity: false
   min_diversity: 0.25
 ablation:
   budgets: [150, 400]
   thresholds: []
-  patience: [1, 5]
+  patience: [1, 3]
 calibration:                      # used by scripts/calibrate_aqic.py on the val split
   max_bleu_drop: 1.0              # allowed BLEU loss vs the full fixed-step run (val)
   max_exact_drop: 0.0             # allowed exact-match loss (percentage points, val)

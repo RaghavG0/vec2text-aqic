@@ -1,0 +1,78 @@
+seed: 42
+device: auto
+output_dir: outputs
+data:
+  source: beir:quora
+  scale: full-paper
+  dir: data/beir_quora32
+  max_seq_length: 32
+  n_train: 0
+  n_val: 0
+  n_test: 200
+embeddings:
+  dir: data/beir_quora32/embeddings_gtr
+  dtype: float32
+embedder:
+  type: gtr
+  model_name: sentence-transformers/gtr-t5-base
+  max_length: 32
+  batch_size: 256
+model:
+  backbone: google-t5/t5-base
+  num_repeat_tokens: 16
+  corrector:
+    separators: true
+    layernorm: true
+    mlp_dropout: 0.0
+training:
+  hypothesis_batch_size: 512
+  base:
+    lr: 0.0002
+    batch_size: 128
+    epochs: 100
+    warmup_steps: 10000
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+  corrector:
+    lr: 0.0002
+    batch_size: 128
+    epochs: 100
+    warmup_steps: 10000
+    scheduler: linear
+    precision: bf16
+    eval_every: 25000
+    save_every: 5000
+checkpoints:
+  source: official
+  base_dir: outputs/checkpoints/gtr_nq32_full/base/best
+  corrector_dir: outputs/checkpoints/gtr_nq32_full/corrector/best
+  hypotheses_dir: outputs/checkpoints/gtr_nq32_full/hypotheses
+  official_base: jxm/gtr__nq__32
+  official_corrector: jxm/gtr__nq__32__correct
+inference:
+  max_length: 32
+  gen_batch_size: 64
+  keep_previous: true
+evaluation:
+  run_name: beir_quora32_official
+  split: test
+  n_examples: 30
+  torch_threads: 2
+  batch_size: 1
+  baseline_methods:
+  - name: Base [0 steps]
+    type: baseline
+    num_steps: 0
+    width: 1
+  - name: Vec2Text greedy
+    type: baseline
+    num_steps: 20
+    width: 1
+    report_steps:
+    - 1
+    - 20
+    report_names:
+      1: Vec2Text [1 step]
+      20: Vec2Text [20 steps]

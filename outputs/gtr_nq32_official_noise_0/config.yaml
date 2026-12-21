@@ -59,7 +59,7 @@ evaluation:
   run_name: gtr_nq32_official
   split: test
   n_examples: 30
-  torch_threads: 1
+  torch_threads: 2
   batch_size: 1
   baseline_methods:
   - name: Base [0 steps]
@@ -99,8 +99,8 @@ aqic:
   query_budget: 1225
   exact_tol: 1.0e-05
   sim_threshold: null
-  min_improvement: 0.0001
-  patience: 3
+  min_improvement: 1.0e-05
+  patience: 5
   fixed_width: 8
   width_low: 2
   width_mid: 4
@@ -116,7 +116,7 @@ ablation:
   thresholds: []
   patience:
   - 1
-  - 5
+  - 3
 calibration:
   max_bleu_drop: 1.0
   max_exact_drop: 0.0

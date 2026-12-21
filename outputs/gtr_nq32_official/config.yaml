@@ -92,3 +92,4 @@ evaluation:
       5: Vec2Text [5 steps + sbeam 8]
       10: Vec2Text [10 steps + sbeam 8]
       20: Vec2Text [20 steps + sbeam 8]
+  overwrite: true
